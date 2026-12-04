@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ملاحظات">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a50c8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>ملاحظات إبراهيم</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#111;--muted:#8e8e93;--accent:#d99a00;--sep:#e5e5ea;--danger:#ff3b30;--field:#e3e3e8;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#8e8e93;--accent:#ffd60a;--sep:#2c2c2e;--field:#1c1c1e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#8e8e93;--accent:#ffd60a;--sep:#2c2c2e;--field:#1c1c1e;color-scheme:dark}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Text","Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;overflow:hidden}
+section{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+[hidden]{display:none!important}
+button{font:inherit;border:0;background:none;color:var(--accent);cursor:pointer;padding:8px}
+.scroll{flex:1;overflow-y:auto;padding:0 16px}
+.large{font-size:2rem;font-weight:700;margin:14px 0 0}
+.sub{color:var(--muted);margin:0 0 10px}
+.search{background:var(--field);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:14px}
+.search input{flex:1;border:0;background:none;font:inherit;color:var(--text);padding:9px 0;outline:none;min-width:0}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.row{padding:10px 16px;border-bottom:1px solid var(--sep);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small i{font-style:normal;color:var(--text);opacity:.6;margin-inline-end:8px}
+.bar{display:flex;align-items:center;justify-content:center;position:relative;padding:8px 16px;background:var(--bg);border-top:1px solid var(--sep);min-height:50px}
+.bar span{font-size:.8rem;color:var(--muted)}
+.bar button{position:absolute;inset-inline-end:10px;top:4px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:6px 8px}
+.date{text-align:center;color:var(--muted);font-size:.8rem;padding:4px}
+textarea{flex:1;width:100%;border:0;background:none;color:var(--text);font:inherit;font-size:1.05rem;line-height:1.6;padding:8px 18px 20px;resize:none;outline:none}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+</style>
+</head>
+<body>
+<section id="listView">
+  <div class="scroll">
+    <h1 class="large">الملاحظات</h1>
+    <p class="sub">مرحباً يا إبراهيم 👋</p>
+    <label class="search"><svg viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="بحث"></label>
+    <div id="list" class="group"></div>
+  </div>
+  <div class="bar"><span id="cnt"></span>
+    <button id="newBtn" aria-label="ملاحظة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div>
+</section>
+<section id="editView" hidden>
+  <div class="top">
+    <button id="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg> الملاحظات</button>
+    <button id="del" aria-label="حذف" style="color:var(--danger)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+  </div>
+  <div class="date" id="date"></div>
+  <textarea id="ta" placeholder="اكتب هنا..."></textarea>
+</section>
+<script>
+var KEY='ibrahim-notes-v2',notes=[],cur=null;
+try{var s=localStorage.getItem(KEY);if(s)notes=JSON.parse(s);
+ else{var o=localStorage.getItem('ibrahim-notes');if(o)notes=JSON.parse(o).map(function(n,i){return{id:Date.now()+i,text:n.t,ts:Date.now()-i}})}}catch(e){}
+if(!notes.length){var n0=Date.now();notes=[
+ {id:1,text:'أهلاً إبراهيم\nهذه أول ملاحظة لك، اضغط عليها لتعديلها.',ts:n0},
+ {id:2,text:'قائمة المشتريات\nخبز\nحليب\nفواكه',ts:n0-3600000},
+ {id:3,text:'أفكار\nاضغط على أيقونة القلم بالأسفل لإضافة ملاحظة جديدة.',ts:n0-86400000}]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function fmt(ts,full){var d=new Date(ts),t=new Date();
+ var same=d.toDateString()===t.toDateString();
+ if(full)return d.toLocaleString('ar',{dateStyle:'long',timeStyle:'short'});
+ return same?d.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString('ar',{day:'numeric',month:'short'})}
+function lines(t){var a=t.split('\n');return{title:(a[0]||'').trim()||'ملاحظة جديدة',body:a.slice(1).join(' ').trim()||'لا يوجد نص إضافي'}}
+function render(){
+ var q=$('q').value.trim(),l=$('list');l.innerHTML='';
+ var f=notes.filter(function(n){return !q||n.text.indexOf(q)>-1}).sort(function(a,b){return b.ts-a.ts});
+ if(!f.length)l.innerHTML='<div class="empty">'+(q?'لا نتائج':'لا توجد ملاحظات')+'</div>';
+ f.forEach(function(n){var x=lines(n.text),r=document.createElement('div');r.className='row';
+  var b=document.createElement('b');b.textContent=x.title;
+  var sm=document.createElement('small'),i=document.createElement('i');i.textContent=fmt(n.ts);
+  sm.append(i,x.body);r.append(b,sm);r.onclick=function(){openNote(n.id)};l.appendChild(r)});
+ $('cnt').textContent=notes.length+' ملاحظات'}
+function show(v){$('listView').hidden=v!=='list';$('editView').hidden=v!=='edit'}
+function openNote(id){cur=notes.filter(function(n){return n.id===id})[0];if(!cur)return;
+ $('ta').value=cur.text;$('date').textContent=fmt(cur.ts,true);show('edit')}
+function closeNote(){if(cur&&!cur.text.trim())notes=notes.filter(function(n){return n!==cur});
+ cur=null;save();show('list');render()}
+$('newBtn').onclick=function(){var n={id:Date.now(),text:'',ts:Date.now()};notes.push(n);openNote(n.id);$('ta').focus()};
+$('ta').oninput=function(){if(!cur)return;cur.text=$('ta').value;cur.ts=Date.now();$('date').textContent=fmt(cur.ts,true);save()};
+$('back').onclick=closeNote;
+$('del').onclick=function(){if(!cur)return;if($('del').dataset.sure==='1'){notes=notes.filter(function(n){return n!==cur});cur=null;save();$('del').dataset.sure='0';show('list');render()}
+ else{$('del').dataset.sure='1';$('date').textContent='اضغط على سلة المحذوفات مرة أخرى للتأكيد';setTimeout(function(){$('del').dataset.sure='0';if(cur)$('date').textContent=fmt(cur.ts,true)},3000)}};
+$('q').oninput=render;
+render();
+try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")}catch(e){}
+</script>
+</body>
+</html>
